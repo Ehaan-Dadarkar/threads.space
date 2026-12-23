@@ -24,6 +24,7 @@ export function sanitizeContentType(contentType: string): string {
 }
 
 export async function handleUpload(request: Request, env: Env, user: User): Promise<Response> {
+  if (!env.UPLOADS) return errorResponse('Uploads are disabled on this instance', 501);
   const contentType = request.headers.get('content-type') ?? '';
   if (!contentType.includes('multipart/form-data')) {
     return errorResponse('Expected multipart/form-data', 400);
@@ -91,6 +92,7 @@ export async function handleGetUpload(env: Env, user: User, key: string): Promis
     return errorResponse('File not found', 404);
   }
 
+  if (!env.UPLOADS) return errorResponse('Uploads are disabled on this instance', 501);
   const object = await env.UPLOADS.get(key);
   if (!object) {
     return errorResponse('File not found', 404);

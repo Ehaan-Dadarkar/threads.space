@@ -89,7 +89,7 @@ async function loadEmailAttachments(
     }
 
     try {
-      const object = await env.UPLOADS.get(image.r2Key);
+      const object = await env.UPLOADS?.get(image.r2Key);
       if (!object) {
         omittedCount += 1;
         console.error('Feedback image missing from R2:', image.r2Key);

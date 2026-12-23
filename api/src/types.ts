@@ -9,7 +9,7 @@ export interface BackgroundTaskContext {
 
 export interface Env {
   DB: D1Database;
-  UPLOADS: R2Bucket;
+  UPLOADS?: R2Bucket;
   MESSAGE_ANALYTICS?: AnalyticsEngineDataset;
   // Workers AI. Optional: absent in the local test harness (vitest-pool-workers),
   // where /transcribe returns 501 rather than invoking a model.

@@ -17,9 +17,6 @@
   "d1_databases": [
     { "binding": "DB", "migrations_dir": "./api/migrations" }
   ],
-  "r2_buckets": [
-    { "binding": "UPLOADS" }
-  ],
   "analytics_engine_datasets": [
     { "binding": "MESSAGE_ANALYTICS", "dataset": "threads_self_hosted_message_events" }
   ],

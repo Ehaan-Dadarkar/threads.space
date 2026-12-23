@@ -707,7 +707,7 @@ export async function handleDeleteChannel(env: Env, user: User, channelId: strin
   // Remove the uploaded objects (R2 bulk delete takes up to 1000 keys)
   const keys = attachmentKeys.results.map((r) => r.r2_key);
   for (let i = 0; i < keys.length; i += 1000) {
-    await env.UPLOADS.delete(keys.slice(i, i + 1000)).catch(() => {});
+    await env.UPLOADS?.delete(keys.slice(i, i + 1000)).catch(() => {});
   }
 
   await room.closeAllConnections().catch(() => {});
