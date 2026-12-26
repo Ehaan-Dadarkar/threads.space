@@ -151,7 +151,7 @@ export async function handleMcpRequest(
   const token = bearerToken(request);
   if (!token || !(await authenticate(request, env))) {
     return jsonError(401, 'Unauthorized', {
-      'WWW-Authenticate': 'Bearer realm="Threads MCP"',
+      'WWW-Authenticate': `Bearer realm="Threads MCP", resource_metadata="${new URL(request.url).origin}/.well-known/oauth-protected-resource"`,
     });
   }
 

@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { authenticateRoutes, registerAuthenticatedRoutes, registerPublicRoutes, type HonoEnv } from './routes/register.js';
 import { registerOpenApiRoutes } from './routes/openapi.js';
+import { registerOAuthRoutes } from './routes/oauth.js';
 import { handleScheduledDelivery } from './routes/saved-drafts.js';
 import { drainWebhookDeliveries } from './lib/webhooks.js';
 import { getAllowedOrigins } from './lib/origins.js';
@@ -118,6 +119,10 @@ app.use('*', async (c, next) => {
 // at the app level rather than in the versioned route set since it documents the
 // API rather than being part of it.
 registerOpenApiRoutes(app);
+
+// OAuth shim for MCP clients that cannot send a static Bearer token
+// (ChatGPT custom connectors). Root-level, public; see routes/oauth.ts.
+registerOAuthRoutes(app);
 
 // Instance metadata: which revision is deployed and which migration the
 // database has reached. App-level like /docs — it describes the deployment,

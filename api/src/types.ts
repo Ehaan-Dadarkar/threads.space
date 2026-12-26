@@ -52,6 +52,11 @@ export interface Env {
   // Optional dedicated AES-256-GCM key for authenticator-app secrets. When
   // absent, Threads derives one from INSTANCE_SECRET.
   MFA_ENCRYPTION_KEY?: string;
+  // Optional OAuth shim client pin (see routes/oauth.ts). When both are set,
+  // only this confidential client may use /oauth/*; when unset, public PKCE
+  // clients are accepted behind the redirect-host allowlist + ownership proof.
+  OAUTH_CLIENT_ID?: string;
+  OAUTH_CLIENT_SECRET?: string;
 }
 
 export interface User {
