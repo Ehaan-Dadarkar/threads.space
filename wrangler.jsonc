@@ -15,7 +15,7 @@
     "traces": { "enabled": true, "head_sampling_rate": 0.05 }
   },
   "d1_databases": [
-    { "binding": "DB", "migrations_dir": "./api/migrations" }
+    { "binding": "DB", "database_name": "threads-self-hosted", "database_id": "08bc6d58-338f-44b5-877f-dc077865301e", "migrations_dir": "./api/migrations" }
   ],
   "analytics_engine_datasets": [
     { "binding": "MESSAGE_ANALYTICS", "dataset": "threads_self_hosted_message_events" }
