@@ -23,9 +23,12 @@ import type { HonoEnv } from './types.js';
  *   or admin username/password plus the bot username to act as. Credentials are
  *   verified server-side and never stored or logged.
  * - PKCE S256 is mandatory; codes are single-use, 10-minute, stored hashed.
- * - Redirect URIs must be https on chatgpt.com / *.openai.com (localhost http
- *   allowed for tests). This allowlist is the main guard when no client is
- *   configured.
+ * - Redirect URIs must be https on an allowlisted hosted MCP client host
+ *   (exact hosts below; chatgpt.com / *.openai.com kept from the original
+ *   shim), http(s) loopback on any port for desktop/CLI clients, or the
+ *   cursor:// app scheme. This allowlist is defence in depth: the approval
+ *   gate (bot token / admin credentials) plus mandatory PKCE remain the
+ *   real controls, so a listed host alone grants nothing.
  * - Client: set OAUTH_CLIENT_ID / OAUTH_CLIENT_SECRET worker secrets to pin a
  *   confidential client (recommended). When unset, any client_id is accepted
  *   as a public PKCE client — tradeoff: anyone who can reach the authorize
@@ -63,15 +66,71 @@ async function sha256Base64Url(value: string): Promise<string> {
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/**
+ * Exact https hosts of hosted MCP clients' documented OAuth callbacks
+ * (verified Dec 2026 against vendor docs / published client metadata):
+ * Claude, Cursor web/cloud, Grok, VS Code for the Web, Perplexity,
+ * Mistral, Devin, Google Antigravity, Gemini, Vercel Connect, Glama,
+ * Make, Microsoft 365 Copilot, Meta Muse, Notion, Linear, Lovable,
+ * Factory, Conductor, Skydive, MCPJam, Manufact, Replit, Dust, Amp,
+ * Postman, n8n Cloud, Viktor. Desktop/CLI clients (Claude Code, Codex,
+ * Cursor/VS Code desktop, Windsurf, Zed, Cline, Continue, Gemini CLI,
+ * Kimi/Qwen Code, MCP Inspector) use loopback and need no host entry.
+ * No wildcards beyond the original chatgpt.com / *.openai.com: a new
+ * client is added by its exact documented callback host only.
+ */
+const ALLOWED_REDIRECT_HOSTS = new Set([
+  'claude.ai', 'claude.com',
+  'cursor.com', 'www.cursor.com',
+  'grok.com', 'console.x.ai',
+  'vscode.dev', 'insiders.vscode.dev',
+  'www.perplexity.ai', 'enterprise.perplexity.ai',
+  'callback.mistral.ai', 'console.mistral.ai',
+  'api.devin.ai',
+  'antigravity.google',
+  'oauth-redirect.googleusercontent.com',
+  'oauth-redirect-sandbox.googleusercontent.com',
+  'oauth-redirect-test.googleusercontent.com',
+  'vertexaisearch.cloud.google.com',
+  'connect.vercel.com',
+  'glama.ai',
+  'www.make.com',
+  'teams.microsoft.com',
+  'agent.meta.ai',
+  'www.notion.so', 'app.notion.com',
+  'linear.app',
+  'api.lovable.dev',
+  'app.factory.ai', 'app.eu.factory.ai',
+  'api.conductor.build',
+  'www.skydive.com',
+  'app.mcpjam.com', 'score.mcpjam.com',
+  'manufact.com',
+  'replit.com',
+  'dust.tt', 'eu.dust.tt',
+  'ampcode.com',
+  'oauth.pstmn.io',
+  'oauth.n8n.cloud',
+  'api.viktor.com',
+  'www.genspark.ai',
+  'api.v0.dev',
+  'global.consent.azure-apim.net',
+]);
+
 export function redirectUriAllowed(raw: string): boolean {
   let url: URL;
   try { url = new URL(raw); } catch { return false; }
   if (url.username || url.password || url.hash) return false;
   const host = url.hostname.toLowerCase();
-  if (host === 'localhost' || host === '127.0.0.1') return url.protocol === 'http:' || url.protocol === 'https:';
+  // Cursor desktop/iOS app scheme (documented callback host).
+  if (url.protocol === 'cursor:') return host === 'anysphere.cursor-mcp';
+  if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1') {
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  }
   if (url.protocol !== 'https:') return false;
+  if (url.port && url.port !== '443') return false;
   return host === 'chatgpt.com' || host.endsWith('.chatgpt.com')
-    || host === 'openai.com' || host.endsWith('.openai.com');
+    || host === 'openai.com' || host.endsWith('.openai.com')
+    || ALLOWED_REDIRECT_HOSTS.has(host);
 }
 
 function parseScopes(raw: string | null): string[] | null {
